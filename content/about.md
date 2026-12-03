@@ -16,4 +16,8 @@ Sometimes, I also just think something is cool and want to write about it.
 
 Quick disclaimer that I do not have any relevant inside information about the industry and will try to keep things mostly objective, but my feelings and voice will obviously shine through occasionally. I will cite sources whenever I have them, especially for current events, but a lot of what I know and the context I can provide comes from my education or daily work. Also, I don't use AI for anything I write, but AI-written articles and results are hard to detect while doing research. I will do my best to verify the information I find, and I hope to be more trustworthy and consistent than those sites.
 
-I am more than happy to answer any specific questions anyone reading this has, just email me at eteconomou@gmail.com and I'll either respond directly or make a post here depending on how broadly applicable your question is.
+I am more than happy to answer any specific questions anyone reading this has, just use the "Contact me" link at the bottom of any page and I'll either respond directly or make a post here depending on how broadly applicable your question is.
+
+## Disclaimer
+
+The views expressed here are my own and do not represent those of my employer or any organization I'm affiliated with. Nothing here is based on confidential information. Content is for general educational purposes and is not professional security, legal, or financial advice. I try hard to get facts right and cite sources; if you spot an error, let me know through the contact link and I'll correct it.
