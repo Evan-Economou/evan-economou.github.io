@@ -1,0 +1,71 @@
+---
+title: "Inside the Black Box"
+date: 2026-12-03
+author: "Evan Economou"
+draft: false
+description: "What happens when you ask something of a language model"
+tags: ["AI learning series"]
+---
+
+## Step zero
+
+Before we get into the model itself, I want to talk about arguably the most important thing that happens when you enter text into a model's chat interface. If you do not personally own the hardware for the model you are using, every bit of data you enter is transferred to someone else's computer and documented. Use these tools under the assumption that nothing you tell them is private, and that it will at minimum be used in future training data, and it can also be used for a few other purposes:
+
+- **Proactive reporting to police.** OpenAI has [said publicly](https://openai.com/index/our-commitment-to-community-safety/) that they scan ChatGPT conversations for messages that pose threats, flag concerning ones to send to human reviewers, and then notify law enforcement if needed.
+- **Evidence in criminal cases.** Federal prosecutors cited the ChatGPT history of the man charged with starting the 2025 Palisades Fire in Los Angeles, including AI-generated images of a burning city and a question about whether he'd be at fault if a fire was started by his cigarette ([Axios](https://www.axios.com/2025/10/08/jonathan-rinderknecht-palisades-fire-chatgpt)). In Missouri, a college student who damaged cars in a campus parking lot was charged after police found conversations where he described what he'd done to ChatGPT ([Above the Law](https://abovethelaw.com/2025/10/arrested-man-learns-chatgpt-isnt-his-lawyer-so-much-as-its-evidence)). The Washington Post found chatbot conversations cited in at least 12 public court cases over two years ([Anchorage Daily News](https://www.adn.com/alaska-life/advice/2026/08/27/they-confided-in-chatgpt-their-secrets-ended-up-in-court/)).
+- **Targeted ads.** Since December 2025, Meta has used what you talk about with Meta AI to pick the ads and posts you see on Facebook and Instagram, and the only way to opt out is to not use Meta AI at all ([TechCrunch](https://techcrunch.com/2025/10/01/meta-plans-to-sell-targeted-ads-based-on-data-in-your-ai-chats/), [Fortune](https://fortune.com/2025/10/02/meta-ai-chatbot-update-exploits-privacy-monetize-chat-data-facebook-instagram-messenger-ray-ban-display-glasses/)).
+
+## The alien brain
+
+1. **Tokenizing.** Large language models have a specific dictionary of things they understand, and can't read letters or words like we do. Instead, the input text is broken into chunks called **tokens**. Each token is mapped to a corresponding ID number from that dictionary, so your plain text input becomes something the model understands. OpenAI makes the tokenizer for their models [public](https://platform.openai.com/tokenizer) to test out and play around with, if you want to see how things may be split up with some sample sentences. This is what is being referenced by AI companies when they charge per token, and why large language models have struggled historically with questions like "how many r's are in strawberry": they never see the letters themselves.
+
+2. **Embedding.** Each ID number doesn't actually carry any inherent meaning, so the next step turns each ID into an **embedding**, which is essentially a list of numbers that contains the meaning of the token. You can think of these lists of numbers as coordinates on an abstract map of language, with words like "dog" and "cat" close together and very far from "Mars." Distances and directions on this map also have meaning to the model. A classic example of this is that if you take the coordinates for "king" and subtract the coordinates for "man" and add the coordinates for "woman", you should end up pretty close to "queen". Embeddings also encode some information about the position of the tokens in your input, since "the cat eats tuna" and "the tuna eats cat" have very different meanings but use the same tokens.
+
+3. **The model itself.** Once your message is translated to the language the model actually understands, it can be passed through the model. Nearly every major language model today is a **transformer**, a specific kind of architecture that you can visualize like an assembly line with about a hundred stations. At every station, two things happen:
+   - **Attention.** Each token looks at which other tokens matter to its meaning. In the sentence "the cat sat down because it was tired", "it" might pay a lot of attention to "cat", because they refer to the same thing. The exact mechanism to do this was the main breakthrough behind today's models.
+   - **Neural Network.** The updated numbers are then run through a set of artificial neurons, where the model uses the patterns and information that it has learned from training to process each individual token with the new information from the attention added on.
+
+   In modern models, early stations tend to handle broad structural things like grammar and basic word relationships. Later ones tend to handle more abstract concepts like tone, intent, and resolving what you were actually asking for. The behavior at each one of the layers is controlled by the model's **parameters**, the billions or trillions of dials that were tuned through training.
+
+   If you want to see a real transformer mechanism visualized in action, researchers at Georgia Tech built [Transformer Explainer](https://poloclub.github.io/transformer-explainer/), a free interactive tool that runs one of the predecessors to ChatGPT called GPT-2, a much smaller model with only 12 of these layers. You can trace an example sentence through the attention and neural network steps at each layer and see the ranked list of tokens that comes out the other end.
+
+   ![Screenshot of Transformer Explainer processing the sentence "Data visualization empowers users to". On the left, each token is turned into an embedding. In the middle, the attention step shows the tokens connecting to one another, followed by the neural network step, with a note that 11 more identical blocks follow. On the right is the ranked list of possible next tokens, led by "visualize" at 54.67%, then "create" at 20.87% and "see" at 12.09%.](transformer.png "Source: [Transformer Explainer](https://poloclub.github.io/transformer-explainer/), Polo Club of Data Science, MIT License")
+
+4. **Unembedding.** At the end of all this thinking, the model has to settle on the next token to output. To do so, it produces a ranked list of every token in its dictionary, scored by how likely each one is to come next. If the message given to the model is "I like to play with my", the model might give high scores to "dog" or "kid", and really low scores to things that don't fit well, like "and." Using a bit of randomness, so that responses have variance and feel less robotic, it then chooses a token from that list to append to its answer.
+
+5. **Repeat.** That whole process produced one output token, so we need to repeat it, feeding the output of the last cycle in as the new input to the model, until a response is generated one token at a time. This is why responses don't just appear as a block of text. You are watching the model write the words in real time. The model keeps generating tokens until it either generates a special "end message" token or hits a length limit.
+
+   Not every token generated by the model is shown to you as it comes out, and with modern models a lot of work can be done before the actual answer is given to you. While the loading bar spins and the site says the model is thinking, the model is generating tokens that act as scratch work, building up an understanding of what is happening and what it should do next. Those thinking tokens are added to the existing context of the conversation and are continually fed back into the model just like any other token, and this is what the "thinking budget" or "reasoning level" setting changes. With a lower budget for thinking, or cutting out that step entirely, the cost of your prompt goes down but the quality of the results likely will too.
+
+6. **Tool calling.** During step 5, rather than just producing a normal token or ending the message, the model can produce a special sequence of tokens that invokes a **tool**.
+   Language models are very smart. Right now they are equivalent to or better than humans at many tasks, but the model itself is limited to simply outputting tokens that don't impact its environment. In order to address that, we give the model pieces of software that it can trigger this way, similar to how our brains pilot our bodies by outputting specific signals so we can affect the world. Tools encompass a huge variety of things, including editing and running code, reading your emails, running a command in a terminal, setting a timer, or creating a subagent with a specific task. This step existed for a while but really took off around mid 2025, and led us into the agentic present that we are experiencing now.
+
+   Once the tool call finishes, the result is added to the model's context and the cycle begins again.
+
+## Context windows
+
+Everything that is fed into the model in step 3 is called **context**, and a lot is included that you didn't write, which is why it's worth talking about in its own section.
+
+It includes:
+- A **system prompt**, written by the provider of the model, which tells the model how to behave, what tools it has, and what it shouldn't do. Typically these are secret, though some leak or are published, and sometimes they tell the model to [stop talking about goblins](https://openai.com/index/where-the-goblins-came-from/).
+- The entire conversation up to the current prompt, both your messages and the model's replies
+- Any files, images, web pages, or other external content you've attached to the prompt
+- Its thinking tokens and the results from any tool calls
+
+The important thing to understand here is that the model has no system for memory. It doesn't remember your conversation between messages, and every time you send a message it is seeing the entire thing from the top. The features advertised as "memory", like models learning about you between chat sessions, are really just previous notes fed back into the system prompt each time you start a new conversation.
+
+The term **context window** refers to how much a model can take in at once, measured in tokens. Most modern models can handle anywhere from the hundreds of thousands to millions of tokens, making it rare to encounter issues on small-scale tasks. The raw number of the context window size doesn't tell the whole story though, and as the context fills up on longer tasks, models often start to lose track of details and the quality of their work can drop. When an agent works on a task for a long time, it has to manage context carefully, and will autonomously summarize previous parts of the conversation or hand off pieces of work to subagents that each get their own empty context windows and report only the results back.
+
+## Beyond the mechanics
+
+If you read [my article on superintelligence](/current-events/threat-of-superintelligence/), you may remember me talking about how one of the biggest problems we have currently is alignment. You would think that with such a detailed understanding of the software being run, we would know how to understand and control these models.
+
+Despite everything described above, ultimately we don't really know what actually goes on when models exhibit signs of intelligence. We know exactly what math happens at every step, but that math involves billions or trillions of numbers that were decided through training, rather than set by people who understood what each one does.
+
+There is a field working on this, called **interpretability**. In much the same way that we can use an MRI to look at what areas of the brain light up when a human processes some information, we can look at the internals of a model to see which artificial neurons activate when a model processes certain ideas. In 2024, Anthropic was able to use this technique to identify [millions of these patterns](https://www.anthropic.com/research/mapping-mind-language-model) inside one of their own models. For example, they identified a piece of the model that reliably activated when talking about the Golden Gate Bridge. When they artificially turned up that pattern, the model started talking about the bridge in every answer, and when asked about its physical form it said "I am the Golden Gate Bridge... My physical form is the iconic bridge itself." In 2025, Anthropic [traced how a model writes rhyming poetry](https://www.anthropic.com/research/tracing-thoughts-language-model) and found that it picked the rhyming word for the end of a line before writing the line itself.
+
+These were huge breakthroughs, and really interesting results, and they somewhat parallel the understandings we have about the human brain. We can't take our pieces of understanding of the function of a human brain and turn that into a mechanism to wholly understand and control it, these discoveries are very small windows into an overwhelmingly complex picture. We can explain that a model will pick a rhyming word before writing the rest of the line, but we can't explain why that behavior emerged, and can only really control its behavior in these small-scale examples.
+
+Reasoning, as mentioned earlier, is another one of the windows we have into the thought processes and motivations of the models in relation to the output they generate. Unfortunately, it isn't that reliable. In early 2025, Anthropic [published a study](https://www.anthropic.com/research/reasoning-models-dont-say-think) where models were quietly given hints toward an answer. Even though they used the hints given to them, the models only included text referencing the hints in their reasoning about 25% to 39% of the time, depending on the model. The rest of the time, the reasoning they produced looked complete and convincingly reached the answer, but left out mentioning the hint they used to get there.
+
+I will talk more about model alignment in the future, but hopefully this gives you a better idea of where the gap in our understanding exists.
